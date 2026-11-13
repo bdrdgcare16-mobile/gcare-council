@@ -62,7 +62,6 @@ function updatePageTitle(type) {
 }
 
 function getItemLabel(item, type, index) {
-  if (item.title) return item.title;
   const typeLabel = type === "lab" ? "Lab" : "Classroom";
   return `Nemilicherry ${typeLabel} ${index + 1}`;
 }

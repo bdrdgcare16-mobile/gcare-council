@@ -106,7 +106,6 @@ function showGalleryImages(type) {
 }
 
 function getItemLabel(item, type, index) {
-  if (item.title) return item.title;
   const typeLabel = type === "lab" ? "Lab" : "Classroom";
   return `Tiruthani ${typeLabel} ${index + 1}`;
 }
