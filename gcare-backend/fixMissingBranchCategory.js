@@ -9,11 +9,11 @@
   is NULL for them and the Admin Dashboard shows "Not Provided".
 
   The project owner has confirmed that those existing students
-  belong to Gandhi Community Colleges. This script back-fills
+  belong to Gandhi Community College. This script back-fills
   branch_category with the EXACT option value used by
   admission-online.html:
 
-      "Gandhi Community Colleges"
+      "Gandhi Community College"
 
   SAFETY
   ------
@@ -46,7 +46,7 @@
 const db = require("./config/db");
 
 /* Exact option value from admission-online.html */
-const TARGET_CATEGORY = "Gandhi Community Colleges";
+const TARGET_CATEGORY = "Gandhi Community College";
 
 /*
   REVIEW STEP: after running the preview, paste the application

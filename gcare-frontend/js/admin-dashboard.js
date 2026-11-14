@@ -605,19 +605,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
   /*
     The "G Care Branch" category was renamed to
-    "G Care Branch (CHA's)". Rows stored before the
-    rename still carry the old value; map it to the
-    current label so the table, filter dropdown, and
-    details popup show one consistent category.
+    "G Care Branch (CHA's)", and "Gandhi Community
+    Colleges" to "Gandhi Community College". Rows
+    stored before the renames still carry the old
+    values; map them to the current labels so the
+    table, filter dropdown, and details popup show
+    one consistent category.
   */
   function normalizeBranchCategory(value) {
 
-    if (
+    const category =
       String(
         value || ""
-      ).trim() === "G Care Branch"
+      ).trim();
+
+    if (
+      category === "G Care Branch"
     ) {
       return "G Care Branch (CHA's)";
+    }
+
+    if (
+      category ===
+      "Gandhi Community Colleges"
+    ) {
+      return "Gandhi Community College";
     }
 
     return value;
