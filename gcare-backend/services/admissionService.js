@@ -319,7 +319,7 @@ const getAdmissionApplicationNo = (
 ===================================================== */
 
 const branchCategories = {
-  "Gandhi Community Colleges": [
+  "Gandhi Community College": [
     "Thiruvallur",
     "Salai",
     "Poonamallee",
@@ -351,6 +351,21 @@ const allowedBranches = [
     Object.values(branchCategories).flat()
   )
 ];
+
+/*
+  Older stored values / previously deployed forms used
+  different spellings for the same categories. Accept
+  them and normalize to the canonical option values
+  used by admission-online.html so they still validate
+  and are stored consistently.
+*/
+const branchCategoryAliases = {
+  "Gandhi Community Colleges":
+    "Gandhi Community College",
+
+  "G Care Branch":
+    "G Care Branch (CHA's)"
+};
 
 
 /* =====================================================
@@ -465,10 +480,15 @@ const saveAdmission = async (
     body.branch_category ||
     body.branchCategory;
 
-  const branchCategory =
+  const branchCategoryText =
     typeof rawCategory === "string"
       ? rawCategory.trim()
       : "";
+
+  const branchCategory =
+    branchCategoryAliases[
+      branchCategoryText
+    ] || branchCategoryText;
 
   debugLog(
     "Student Admission branch value received:",
