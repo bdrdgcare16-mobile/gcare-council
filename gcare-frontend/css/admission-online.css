@@ -384,6 +384,21 @@ textarea[readonly] {
   background: #ffffff;
 }
 
+.upload-box-invalid {
+  border-color: #c30000;
+  border-style: solid;
+  box-shadow: 0 0 0 2px rgba(195, 0, 0, 0.15);
+}
+
+.upload-error {
+  display: block;
+  margin-top: 10px;
+  color: #c30000;
+  font-family: Arial, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
 .preview {
   margin-top: 12px;
 }

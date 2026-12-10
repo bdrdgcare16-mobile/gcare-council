@@ -234,6 +234,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const RESEND_COOLDOWN = 60;
 
+  /* =====================================================
+     FILE UPLOAD LIMITS
+
+     Must match the backend multer limit in
+     gcare-backend/routes/admissionRoutes.js.
+     The limit applies to EACH individual file,
+     not the combined size of all uploaded documents.
+  ===================================================== */
+
+  const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+  const MAX_FILE_SIZE_LABEL = "10 MB";
+
+  const UPLOAD_FIELD_LABELS = {
+    photoUpload: "Passport Size Photo",
+    aadhaarUpload: "Aadhaar Card Upload",
+    educationCertificateUpload: "Education Certificate Upload",
+    parentSignature: "Parent / Guardian Signature Upload"
+  };
+
+  let isSubmittingApplication = false;
+
 
   /* =====================================================
      APPLICATION NUMBER
@@ -2031,6 +2052,156 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   /* =====================================================
+     FILE SIZE HELPERS
+  ===================================================== */
+
+  function formatFileSize(bytes) {
+    if (!bytes && bytes !== 0) {
+      return "0 KB";
+    }
+
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function getUploadErrorElement(fieldId) {
+    return document.getElementById(
+      `${fieldId}Error`
+    );
+  }
+
+  function showUploadFieldError(fieldId, message) {
+    const input =
+      document.getElementById(fieldId);
+
+    const preview =
+      document.getElementById(
+        `${fieldId}Preview`
+      );
+
+    const uploadBox =
+      input?.closest(".upload-box");
+
+    let errorElement =
+      getUploadErrorElement(fieldId);
+
+    if (!errorElement && preview) {
+      errorElement =
+        document.createElement("p");
+
+      errorElement.id =
+        `${fieldId}Error`;
+
+      errorElement.className =
+        "upload-error";
+
+      preview.parentNode.insertBefore(
+        errorElement,
+        preview
+      );
+    }
+
+    if (errorElement) {
+      errorElement.textContent =
+        message;
+
+      errorElement.style.display =
+        "block";
+    }
+
+    if (uploadBox) {
+      uploadBox.classList.add(
+        "upload-box-invalid"
+      );
+    }
+
+    input?.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    input?.focus();
+  }
+
+  function clearUploadFieldError(fieldId) {
+    const input =
+      document.getElementById(fieldId);
+
+    const uploadBox =
+      input?.closest(".upload-box");
+
+    const errorElement =
+      getUploadErrorElement(fieldId);
+
+    if (errorElement) {
+      errorElement.remove();
+    }
+
+    if (uploadBox) {
+      uploadBox.classList.remove(
+        "upload-box-invalid"
+      );
+    }
+  }
+
+  function validateUploadFileSize(fieldId, file) {
+    if (!file) {
+      return true;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      const fieldLabel =
+        UPLOAD_FIELD_LABELS[fieldId] ||
+        fieldId;
+
+      const message =
+        `${fieldLabel}: "${file.name}" is ` +
+        `${formatFileSize(file.size)}, which exceeds ` +
+        `the maximum allowed size of ` +
+        `${MAX_FILE_SIZE_LABEL} per file. ` +
+        `Please choose a smaller file and try again.`;
+
+      showUploadFieldError(
+        fieldId,
+        message
+      );
+
+      return false;
+    }
+
+    clearUploadFieldError(fieldId);
+
+    return true;
+  }
+
+  function validateAllUploadFileSizes() {
+    for (
+      const fieldId of uploadFields
+    ) {
+      const input =
+        document.getElementById(fieldId);
+
+      const file =
+        input?.files?.[0];
+
+      if (
+        file &&
+        !validateUploadFileSize(
+          fieldId,
+          file
+        )
+      ) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /* =====================================================
      FILE VALIDATION
   ===================================================== */
 
@@ -2109,6 +2280,10 @@ document.addEventListener("DOMContentLoaded", function () {
               this.files?.[0];
 
             if (!file) {
+              clearUploadFieldError(
+                fieldId
+              );
+
               return;
             }
 
@@ -2120,9 +2295,30 @@ document.addEventListener("DOMContentLoaded", function () {
               this.value =
                 "";
 
+              clearUploadFieldError(
+                fieldId
+              );
+
               alert(
                 rule.message
               );
+
+              return;
+            }
+
+            if (
+              !validateUploadFileSize(
+                fieldId,
+                file
+              )
+            ) {
+              this.value =
+                "";
+
+              if (preview) {
+                preview.innerHTML =
+                  "";
+              }
 
               return;
             }
@@ -3487,9 +3683,21 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    if (
+      !validateAllUploadFileSizes()
+    ) {
+      return;
+    }
+
+    if (isSubmittingApplication) {
+      return;
+    }
+
     const originalButtonText =
       submitButton?.textContent ||
       "Submit Application";
+
+    isSubmittingApplication = true;
 
     try {
       if (submitButton) {
@@ -3615,6 +3823,8 @@ document.addEventListener("DOMContentLoaded", function () {
       );
 
     } finally {
+      isSubmittingApplication = false;
+
       if (submitButton) {
         submitButton.disabled =
           false;
@@ -3689,6 +3899,10 @@ document.addEventListener("DOMContentLoaded", function () {
           preview.innerHTML =
             "";
         }
+
+        clearUploadFieldError(
+          fieldId
+        );
       }
     );
 
