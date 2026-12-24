@@ -212,13 +212,24 @@ const createAdmission = async (req, res) => {
       adminEmailSent = true;
 
       console.log(
-        "Admin admission notification email sent successfully."
+        "Admin admission notification email sent successfully.",
+        {
+          applicationNo:
+            result.applicationNo ||
+            req.body.applicationNo
+        }
       );
 
     } catch (emailError) {
       console.error(
         "Admin admission notification email failed:",
-        emailError
+        {
+          applicationNo:
+            result.applicationNo ||
+            req.body.applicationNo,
+          message:
+            emailError.message
+        }
       );
     }
 

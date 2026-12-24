@@ -19,9 +19,25 @@ const getSenderEmail = () => {
   );
 };
 
+/*
+  Admin notification recipient.
+  Priority: ADMIN_EMAIL -> ADMIN_LOGIN_EMAIL -> default mailbox.
+  ADMIN_LOGIN_EMAIL is a valid fallback because it is the
+  verified admin account email already configured on the server.
+*/
+const getAdminEmail = () => {
+  return String(
+    process.env.ADMIN_EMAIL ||
+    process.env.ADMIN_LOGIN_EMAIL ||
+    "info@gcarecouncil.in"
+  )
+    .trim()
+    .toLowerCase();
+};
+
 const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, textContent }) => {
   if (!process.env.BREVO_API_KEY) {
-    throw new Error("BREVO_API_KEY is missing in Render environment variables.");
+    throw new Error("BREVO_API_KEY is missing in environment variables.");
   }
 
   const senderEmail = getSenderEmail();
@@ -54,25 +70,51 @@ const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, textConte
     })
   });
 
-  const result = await response.json();
+  let result = {};
 
-  if (!response.ok) {
-    console.log("BREVO ADMISSION EMAIL ERROR:", result);
-    throw new Error(result.message || "Brevo admission email sending failed.");
+  try {
+    result = await response.json();
+  } catch (parseError) {
+    result = {};
   }
 
-  console.log("Admission email sent successfully using Brevo:", result);
+  if (!response.ok) {
+    console.error("BREVO ADMISSION EMAIL ERROR:", {
+      status: response.status,
+      recipient: toEmail,
+      result
+    });
+    throw new Error(
+      result.message ||
+      `Brevo admission email sending failed (HTTP ${response.status}).`
+    );
+  }
+
+  console.log("Admission email sent successfully using Brevo:", {
+    status: response.status,
+    recipient: toEmail,
+    messageId: result?.messageId || "Not returned"
+  });
   return result;
 };
 
 const sendAdminAdmissionNotification = async (admissionData) => {
-  try {
-    const adminEmail = "info@gcarecouncil.in";
+  const applicationNo = getValue(
+    admissionData,
+    "applicationNo"
+  );
 
-    const applicationNo = getValue(
-      admissionData,
-      "applicationNo"
-    );
+  const adminEmail = getAdminEmail();
+
+  console.log(
+    "Attempting admin admission notification email:",
+    {
+      applicationNo,
+      recipient: adminEmail
+    }
+  );
+
+  try {
 
     const fullName = getValue(admissionData, "fullName", "Student");
     const courseName = getCourseName(admissionData);
@@ -170,7 +212,11 @@ G Care Council Admission Team
       textContent
     });
   } catch (error) {
-    console.log("ADMIN ADMISSION NOTIFICATION ERROR:", error);
+    console.error("ADMIN ADMISSION NOTIFICATION ERROR:", {
+      applicationNo,
+      recipient: adminEmail,
+      message: error.message
+    });
     throw new Error(error.message || "Admin admission notification email failed.");
   }
 };
@@ -325,13 +371,22 @@ G Care Council Admission Team
 };
 
 const sendAdminAdmissionApprovalNotification = async (admissionData) => {
-  try {
-    const adminEmail = "info@gcarecouncil.in";
+  const applicationNo = getValue(
+    admissionData,
+    "applicationNo"
+  );
 
-    const applicationNo = getValue(
-      admissionData,
-      "applicationNo"
-    );
+  const adminEmail = getAdminEmail();
+
+  console.log(
+    "Attempting admin admission approval notification email:",
+    {
+      applicationNo,
+      recipient: adminEmail
+    }
+  );
+
+  try {
 
     const fullName = getValue(admissionData, "fullName", "Student");
     const courseName = getCourseName(admissionData);
@@ -402,7 +457,11 @@ G Care Council Admission Team
       textContent
     });
   } catch (error) {
-    console.log("ADMIN ADMISSION APPROVAL NOTIFICATION ERROR:", error);
+    console.error("ADMIN ADMISSION APPROVAL NOTIFICATION ERROR:", {
+      applicationNo,
+      recipient: adminEmail,
+      message: error.message
+    });
     throw new Error(error.message || "Admin admission approval notification email failed.");
   }
 };

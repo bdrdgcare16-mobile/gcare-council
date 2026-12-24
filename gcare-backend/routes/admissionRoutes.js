@@ -119,7 +119,9 @@ const upload = multer({
   storage: storage,
 
   limits: {
-    fileSize: 5 * 1024 * 1024
+    // 10 MB per individual file. The limit applies to
+    // each file, not the combined size of all uploads.
+    fileSize: 10 * 1024 * 1024
   },
 
   fileFilter: function (req, file, cb) {
@@ -158,7 +160,7 @@ function handleAdmissionUpload(req, res, next) {
         success: false,
         message:
           error.code === "LIMIT_FILE_SIZE"
-            ? "File size should not exceed 5 MB."
+            ? "Each uploaded file must not exceed 10 MB."
             : error.message
       });
     }
